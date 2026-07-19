@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { usuarioAtual } from '@/lib/supabase/servidor';
 import { criarClienteAdmin, registrar } from '@/lib/supabase/admin';
+import { orgAtual } from '@/lib/org';
 
 export const runtime = 'nodejs';
 
@@ -49,17 +50,23 @@ export async function POST() {
         rede: 'facebook', id_externo: pageId, pagina_id: pageId,
         nome_exibicao: page.name, usuario: null, sigla: sigla(page.name),
         avatar_url: page.picture?.data?.url ?? null, token, estado: 'ok',
-        criado_por: eu.usuario.id,
+        criado_por: eu.usuario.id, org_id: org.org_id,
       },
       {
         rede: 'instagram', id_externo: igId, pagina_id: pageId,
-        nome_exibicao: ig.name || ig.username, usuario: `@${ig.username}`,
-        sigla: sigla(ig.username), avatar_url: ig.profile_picture_url ?? null,
-        token, estado: 'ok', criado_por: eu.usuario.id,
+        nome_exibicao: ig.name || ig.username, usuario: `@${ig.username}`, sigla: sigla(ig.username), 
+        avatar_url: ig.profile_picture_url ?? null, token, estado: 'ok', 
+        criado_por: eu.usuario.id, org_id: org.org_id,
       },
     ];
 
     const admin = criarClienteAdmin();
+
+    const org = await orgAtual();
+    if (!org) {
+      return NextResponse.json({ erro: 'Você não pertence a nenhuma organização.' }, { status: 403 });
+    }
+
     const { error } = await admin.from('contas_sociais').upsert(linhas, { onConflict: 'rede,id_externo' });
     if (error) throw error;
 

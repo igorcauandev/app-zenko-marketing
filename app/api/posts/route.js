@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { usuarioAtual, podeEscrever, criarClienteServidor } from '@/lib/supabase/servidor';
 import { criarClienteAdmin, registrar } from '@/lib/supabase/admin';
+import { orgAtual } from '@/lib/org';
 
 export const runtime = 'nodejs';
 
@@ -35,6 +36,11 @@ export async function POST(req) {
     return NextResponse.json({ erro: 'Seu papel não pode agendar publicações.' }, { status: 403 });
   }
 
+  const org = await orgAtual();
+  if (!org) {
+    return NextResponse.json({ erro: 'Você não pertence a nenhuma organização.' }, { status: 403 });
+  }
+
   const corpo = await req.json();
   const { tipo, legenda = '', agendado_para, trial_reel = 'desativado',
           contas = [], midias = [], processar_ia = false } = corpo;
@@ -56,9 +62,21 @@ export async function POST(req) {
 
   const admin = criarClienteAdmin();
 
+  // Garante que todas as contas de destino são da org do usuário.
+  // Sem isso, uma requisição manipulada poderia publicar numa conta de outra org.
+  const { data: contasDaOrg } = await admin
+    .from('contas_sociais')
+    .select('id')
+    .eq('org_id', org.org_id)
+    .in('id', contas);
+
+  if (!contasDaOrg || contasDaOrg.length !== contas.length) {
+    return NextResponse.json({ erro: 'Conta de destino inválida para sua organização.' }, { status: 403 });
+  }
+
   const { data: post, error: e1 } = await admin
     .from('posts')
-    .insert({ tipo, legenda, agendado_para, trial_reel, status, criado_por: eu.usuario.id })
+    .insert({ tipo, legenda, agendado_para, trial_reel, status, criado_por: eu.usuario.id, org_id: org.org_id })
     .select()
     .single();
   if (e1) return NextResponse.json({ erro: e1.message }, { status: 500 });
@@ -66,13 +84,13 @@ export async function POST(req) {
   const { error: e2 } = await admin.from('post_midias').insert(
     midias.map((m, i) => ({
       post_id: post.id, ordem: i, caminho: m.caminho, tipo_midia: m.tipo_midia,
-      mime: m.mime, tamanho_bytes: m.tamanho_bytes,
+      mime: m.mime, tamanho_bytes: m.tamanho_bytes, org_id: org.org_id,
       estado_ia: processar_ia && m.tipo_midia === 'video' ? 'pendente' : 'nao_aplicavel',
     })),
   );
 
   const { error: e3 } = await admin.from('post_destinos').insert(
-    contas.map((conta_id) => ({ post_id: post.id, conta_id })),
+    contas.map((conta_id) => ({ post_id: post.id, conta_id, org_id: org.org_id })),
   );
 
   if (e2 || e3) {
