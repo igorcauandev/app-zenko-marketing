@@ -10,12 +10,16 @@ export async function GET(req) {
   const eu = await usuarioAtual();
   if (!eu) return NextResponse.json({ erro: 'Não autenticado.' }, { status: 401 });
 
+  const org = await orgAtual();
+  if (!org) return NextResponse.json({ posts: [] });
+
   const url = new URL(req.url);
   const sb = await criarClienteServidor();
 
   let q = sb
     .from('posts')
     .select('*, post_midias(*), post_destinos(*, conta:contas_visiveis(nome_exibicao, usuario, sigla, rede))')
+    .eq('org_id', org.org_id)
     .order('agendado_para', { ascending: true });
 
   const de = url.searchParams.get('de');

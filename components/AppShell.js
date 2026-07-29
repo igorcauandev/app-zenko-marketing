@@ -40,7 +40,11 @@ export default function AppShell({ children }) {
 
   const close = useCallback(() => setOpen(false), []);
 
-   const [perfil, setPerfil] = useState(null);
+  const [perfil, setPerfil] = useState(null);
+  const [orgInfo, setOrgInfo] = useState(null);
+  const [criandoOrg, setCriandoOrg] = useState(false);
+  const [nomeNovaOrg, setNomeNovaOrg] = useState('');
+  const [salvandoOrg, setSalvandoOrg] = useState(false);
 
   useEffect(() => {
     const sb = criarClienteNavegador();
@@ -53,7 +57,48 @@ export default function AppShell({ children }) {
         inicial: (p?.nome || user.email)[0].toUpperCase(),
       });
     });
+
+    // Orgs do usuário, pro seletor.
+    fetch('/api/org/atual')
+      .then((r) => r.json())
+      .then((d) => { if (!d.erro) setOrgInfo(d); })
+      .catch(() => {});
   }, []);
+
+  async function trocarOrg(orgId) {
+    await fetch('/api/org/trocar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ org_id: orgId }),
+    });
+    // Recarrega pra tudo (dados, telas) refletir a nova org.
+    window.location.reload();
+  } 
+
+  async function criarOrg(e) {
+    e.preventDefault();
+    if (nomeNovaOrg.trim().length < 2) return;
+    setSalvandoOrg(true);
+    try {
+      const r = await fetch('/api/org/criar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome: nomeNovaOrg }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.erro);
+      // Já entra na org nova: troca pra ela e recarrega.
+      await fetch('/api/org/trocar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ org_id: d.org.id }),
+      });
+      window.location.reload();
+    } catch (err) {
+      alert(err.message);
+      setSalvandoOrg(false);
+    }
+  }
 
   // Ao trocar de rota: fecha o menu e leva o foco para o conteúdo.
   // (Sem isso, quem navega por teclado ou leitor de tela ficaria "preso" no menu.)
@@ -106,6 +151,29 @@ export default function AppShell({ children }) {
               <span className="tag">MKT</span>
             </span>
           </Link>
+
+          {orgInfo && (
+            <div className="org-select">
+              <label htmlFor="org-atual" className="org-label">Organização</label>
+              {orgInfo.orgs.length > 1 ? (
+                <select
+                  id="org-atual"
+                  className="org-dropdown"
+                  value={orgInfo.atual.id}
+                  onChange={(e) => trocarOrg(e.target.value)}
+                >
+                  {orgInfo.orgs.map((o) => (
+                    <option key={o.id} value={o.id}>{o.nome}</option>
+                  ))}
+                </select>
+              ) : (
+                <div className="org-single">{orgInfo.atual.nome}</div>
+              )}
+              <button type="button" className="org-new" onClick={() => setCriandoOrg(true)}>
+                + Nova organização
+              </button>
+            </div>
+          )}
 
           <nav className="side-nav" aria-label="Navegação do painel">
             {NAV.map(({ group, items }) => (
@@ -172,6 +240,31 @@ export default function AppShell({ children }) {
           </main>
         </div>
       </div>
+
+      {criandoOrg && (
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="nova-org-titulo"
+          onClick={(e) => { if (e.target === e.currentTarget) setCriandoOrg(false); }}>
+          <div className="modal-box">
+            <h2 id="nova-org-titulo" style={{ marginBottom: 6 }}>Nova organização</h2>
+            <p className="card-sub">Crie um espaço separado para outra empresa ou cliente.</p>
+            <form onSubmit={criarOrg}>
+              <div className="field">
+                <label htmlFor="nome-org">Nome da organização</label>
+                <input className="input" id="nome-org" autoFocus
+                  placeholder="Ex: Padaria do João"
+                  value={nomeNovaOrg} onChange={(e) => setNomeNovaOrg(e.target.value)} />
+              </div>
+              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 16 }}>
+                <button type="button" className="btn btn--ghost"
+                  onClick={() => setCriandoOrg(false)} disabled={salvandoOrg}>Cancelar</button>
+                <button type="submit" className="btn btn--primary" disabled={salvandoOrg}>
+                  {salvandoOrg ? 'Criando…' : 'Criar organização'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
 }

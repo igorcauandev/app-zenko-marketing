@@ -39,14 +39,10 @@ export default function Logs() {
   const [carregando, setCarregando] = useState(true);
 
   const carregar = useCallback(async () => {
-    const sb = criarClienteNavegador();
-    const { data, error } = await sb
-      .from('logs')
-      .select('*')
-      .order('criado_em', { ascending: false })
-      .limit(100);
-    if (error) toast('Não consegui carregar os logs.');
-    else setRegistros(data ?? []);
+    const r = await fetch('/api/logs');
+    const d = await r.json();
+    if (d.erro) toast('Não consegui carregar os logs.');
+    else setRegistros(d.logs ?? []);
     setCarregando(false);
   }, [toast]);
 

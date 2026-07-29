@@ -27,6 +27,14 @@ export async function POST() {
   }
 
   try {
+    const admin = criarClienteAdmin();
+
+    // Descobre a org ANTES de montar as linhas — elas usam org.org_id.
+    const org = await orgAtual();
+    if (!org) {
+      return NextResponse.json({ erro: 'Você não pertence a nenhuma organização.' }, { status: 403 });
+    }
+
     // Busca os dados da Página (nome, avatar) e do Instagram (username, foto).
     const rPage = await fetch(
       `https://graph.facebook.com/${V}/${pageId}?fields=name,picture{url}&access_token=${token}`,
@@ -54,18 +62,11 @@ export async function POST() {
       },
       {
         rede: 'instagram', id_externo: igId, pagina_id: pageId,
-        nome_exibicao: ig.name || ig.username, usuario: `@${ig.username}`, sigla: sigla(ig.username), 
-        avatar_url: ig.profile_picture_url ?? null, token, estado: 'ok', 
+        nome_exibicao: ig.name || ig.username, usuario: `@${ig.username}`, sigla: sigla(ig.username),
+        avatar_url: ig.profile_picture_url ?? null, token, estado: 'ok',
         criado_por: eu.usuario.id, org_id: org.org_id,
       },
     ];
-
-    const admin = criarClienteAdmin();
-
-    const org = await orgAtual();
-    if (!org) {
-      return NextResponse.json({ erro: 'Você não pertence a nenhuma organização.' }, { status: 403 });
-    }
 
     const { error } = await admin.from('contas_sociais').upsert(linhas, { onConflict: 'rede,id_externo' });
     if (error) throw error;

@@ -534,6 +534,125 @@ table.cal td.today .dn{color:var(--cyan-2);font-weight:700}
 .login-btn:disabled { opacity: .45; cursor: not-allowed; }
 
 .login-hint { color: var(--muted); font-size: .8rem; margin-top: 14px; text-align: center; }
+/* Seletor de organização na sidebar */
+.org-select {
+  padding: 12px 14px;
+  margin: 4px 14px 14px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffffff0d, #ffffff05);
+  border: 1px solid #ffffff14;
+}
+.org-label {
+  display: block;
+  font-size: .62rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.org-single {
+  font-weight: 700;
+  font-size: .95rem;
+  color: var(--foam, #fff);
+}
+
+/* O <select> estilizado: tira a aparência nativa e põe a da Zenko */
+.org-dropdown {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  width: 100%;
+  padding: 10px 36px 10px 12px;
+  border-radius: 10px;
+  background-color: var(--fundo, #05070E);
+  color: var(--foam, #fff);
+  border: 1px solid #ffffff22;
+  font-size: .92rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color .15s ease, box-shadow .15s ease;
+  /* setinha custom (SVG inline) na cor da marca */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2354E3FB' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+.org-dropdown:hover {
+  border-color: #ffffff33;
+}
+.org-dropdown:focus-visible {
+  outline: none;
+  border-color: var(--foam, #54E3FB);
+  box-shadow: 0 0 0 3px #54E3FB33;
+}
+/* As opções: dá pra colorir o fundo/texto (o item destacado ainda é do SO) */
+.org-dropdown option {
+  background-color: #0A1024;
+  color: #fff;
+}
+
+/* Botão "nova organização" no seletor */
+.org-new {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px dashed #ffffff22;
+  color: var(--muted);
+  font-size: .82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s ease;
+}
+.org-new:hover { border-color: var(--foam, #54E3FB); color: var(--foam, #54E3FB); }
+.org-new:focus-visible { outline: 2px solid var(--foam); outline-offset: 1px; }
+
+/* Modal genérico */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 100;
+  background: #000000aa;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  animation: fade-modal .15s ease;
+}
+@keyframes fade-modal { from { opacity: 0; } to { opacity: 1; } }
+.modal-box {
+  width: 100%; max-width: 420px;
+  background: var(--fundo, #0A1024);
+  border: 1px solid #ffffff1a;
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 20px 60px #000000cc;
+}
+
+
+/* Zona de perigo */
+.zona-perigo {
+  margin-top: 28px;
+  padding: 20px;
+  border: 1px solid #ff4d4d44;
+  border-radius: 12px;
+  background: #ff4d4d0a;
+}
+.zona-perigo h3 { color: #ff6b6b; margin-bottom: 8px; font-size: 1rem; }
+.zp-nota { color: var(--muted); font-size: .88rem; margin-bottom: 14px; line-height: 1.5; }
+
+.btn-perigo {
+  padding: 10px 18px;
+  border-radius: 9px;
+  background: #e03131;
+  color: #fff;
+  border: none;
+  font-weight: 600;
+  font-size: .9rem;
+  cursor: pointer;
+  transition: background .15s ease;
+}
+.btn-perigo:hover:not(:disabled) { background: #c92a2a; }
+.btn-perigo:disabled { opacity: .45; cursor: not-allowed; }
+.btn-perigo:focus-visible { outline: 2px solid #ff6b6b; outline-offset: 2px; }
 
 /* -------- responsivo: só o formulário no celular -------- */
 @media (max-width: 860px) {

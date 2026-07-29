@@ -27,43 +27,12 @@ export default function Dashboard() {
 
   useEffect(() => {
     async function carregar() {
-      const sb = criarClienteNavegador();
-      const agora = new Date().toISOString();
-      const inicioMes = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
-
-      // Uma consulta por número — count é barato, não traz linhas.
-      const [contas, agendados, publicadosMes, destinos] = await Promise.all([
-        sb.from('contas_visiveis').select('id', { count: 'exact', head: true }),
-        sb.from('posts').select('id', { count: 'exact', head: true }).eq('status', 'agendado'),
-        sb.from('posts').select('id', { count: 'exact', head: true })
-          .eq('status', 'publicado').gte('agendado_para', inicioMes),
-        sb.from('post_destinos').select('status'),
-      ]);
-
-      // Taxa de sucesso = publicados / (publicados + falhas), entre os destinos já resolvidos.
-      const linhas = destinos.data ?? [];
-      const ok = linhas.filter((d) => d.status === 'publicado').length;
-      const falhou = linhas.filter((d) => d.status === 'falhou').length;
-      const taxa = ok + falhou > 0 ? Math.round((ok / (ok + falhou)) * 100) : 100;
-
-      setTemConta((contas.count ?? 0) > 0);
-      setMetricas({
-        contas: contas.count ?? 0,
-        agendados: agendados.count ?? 0,
-        publicadosMes: publicadosMes.count ?? 0,
-        taxa,
-      });
-
-      // Próximas publicações: os agendados futuros, mais cedo primeiro.
-      const { data: prox } = await sb
-        .from('posts')
-        .select('*, post_destinos(conta:contas_visiveis(usuario, nome_exibicao, rede))')
-        .eq('status', 'agendado')
-        .gte('agendado_para', agora)
-        .order('agendado_para', { ascending: true })
-        .limit(5);
-
-      setProximas(prox ?? []);
+      const r = await fetch('/api/dashboard');
+      const d = await r.json();
+      if (d.erro) throw new Error(d.erro);
+      setTemConta(d.temConta);
+      setMetricas(d.metricas);
+      setProximas(d.proximas);
     }
 
     carregar().catch(() => toast('Não consegui carregar o dashboard.'));
